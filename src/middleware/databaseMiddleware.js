@@ -8,6 +8,7 @@ export async function databaseMiddleware(req, res, next) {
     console.error("MongoDB connection error:", error);
     res.status(500).json({
       message: "Database connection failed",
+      reason: error.message,
     });
   }
 }

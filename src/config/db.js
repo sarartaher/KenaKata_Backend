@@ -1,29 +1,28 @@
-import { MongoClient } from "mongodb";
+import mongoose from "mongoose";
 
 const DATABASE_NAME = process.env.MONGODB_DB_NAME || "mpp";
-let client;
-let database;
 let connectionPromise;
 
 export async function connectDB() {
-  if (database) return database;
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
 
   if (!process.env.MONGODB_URI) {
     throw new Error("MONGODB_URI is not configured");
   }
 
   if (!connectionPromise) {
-    client = new MongoClient(process.env.MONGODB_URI);
-
-    connectionPromise = client
-      .connect()
-      .then(() => {
-        database = client.db(DATABASE_NAME);
-        console.log("Successfully connected to MongoDB");
-        return database;
+    connectionPromise = mongoose
+      .connect(process.env.MONGODB_URI, {
+        dbName: DATABASE_NAME,
+        serverSelectionTimeoutMS: 8000,
+      })
+      .then((conn) => {
+        console.log("Successfully connected to MongoDB via Mongoose");
+        return conn.connection;
       })
       .catch((error) => {
-        client = undefined;
         connectionPromise = undefined;
         throw error;
       });
@@ -33,9 +32,8 @@ export async function connectDB() {
 }
 
 export function getDB() {
-  if (!database) {
+  if (mongoose.connection.readyState !== 1) {
     throw new Error("Database is not connected. Call connectDB() first.");
   }
-
-  return database;
+  return mongoose.connection.db;
 }
